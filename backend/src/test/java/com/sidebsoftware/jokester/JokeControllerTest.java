@@ -1,6 +1,5 @@
 package com.sidebsoftware.jokester;
 
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -86,25 +85,23 @@ class JokeControllerTest {
         mockMvc.perform(rating("{\"rating\": \"up\"}"))
                 .andExpect(status().isNoContent());
 
-        verify(jokeRatingService).rate("up");
+        verify(jokeRatingService).rate(Rating.UP);
     }
 
     @Test
     void unknownRatingIs400() throws Exception {
-        doThrow(new InvalidRatingException("Bad rating.")).when(jokeRatingService).rate("sideways");
-
         mockMvc.perform(rating("{\"rating\": \"sideways\"}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("Bad rating."));
+                .andExpect(jsonPath("$.error").value("Please provide a rating of up or down."));
+        verifyNoInteractions(jokeRatingService);
     }
 
     @Test
     void missingRatingIs400() throws Exception {
-        doThrow(new InvalidRatingException("Bad rating.")).when(jokeRatingService).rate(null);
-
         mockMvc.perform(rating("{}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("Bad rating."));
+                .andExpect(jsonPath("$.error").value("Please provide a rating of up or down."));
+        verifyNoInteractions(jokeRatingService);
     }
 
     private static MockHttpServletRequestBuilder rating(String json) {

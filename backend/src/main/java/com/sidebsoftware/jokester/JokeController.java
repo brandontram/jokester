@@ -48,7 +48,7 @@ public class JokeController {
     @PostMapping("/api/joke/rating")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void rate(@RequestBody RatingRequest request) {
-        jokeRatingService.rate(request.rating());
+        jokeRatingService.rate(Rating.fromValue(request.rating()));
     }
 
     @ExceptionHandler(InvalidTopicException.class)

@@ -1,14 +1,10 @@
 package com.sidebsoftware.jokester;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.NullAndEmptySource;
-import org.junit.jupiter.params.provider.ValueSource;
 
 class JokeRatingServiceTest {
 
@@ -28,23 +24,14 @@ class JokeRatingServiceTest {
 
     @Test
     void countsThumbsUp() {
-        service.rate("up");
+        service.rate(Rating.UP);
         assertCounts(1, 0);
     }
 
     @Test
     void countsThumbsDown() {
-        service.rate("down");
+        service.rate(Rating.DOWN);
         assertCounts(0, 1);
-    }
-
-    @ParameterizedTest
-    @NullAndEmptySource
-    @ValueSource(strings = {"UP", "sideways"})
-    void invalidRatingThrowsAndCountsNothing(String rating) {
-        assertThrows(InvalidRatingException.class, () -> service.rate(rating));
-        assertCounts(0, 0);
-        assertThat(meters.getMeters()).hasSize(2);
     }
 
     private void assertCounts(double up, double down) {

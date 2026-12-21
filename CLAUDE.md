@@ -34,7 +34,7 @@ There are two endpoints: `GET /api/joke?topic=...` and `POST /api/joke/rating`. 
 
 `App.tsx` → `api.ts` → `JokeController` (validates the topic, maps exceptions to HTTP statuses) → `JokeService` (calls the model, cleans and checks the reply, records telemetry).
 
-Ratings: `JokeRating.tsx` → `api.ts` → `JokeController` → `JokeRatingService` (validates the rating, increments a counter). `App.tsx` unmounts `JokeRating` while a new joke loads, which is what resets it.
+Ratings: `JokeRating.tsx` → `api.ts` → `JokeController` (parses the rating into the `Rating` enum) → `JokeRatingService` (increments a counter). `App.tsx` unmounts `JokeRating` while a new joke loads, which is what resets it.
 
 Points that span files:
 
