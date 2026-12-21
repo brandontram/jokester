@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Jokester is a web page that tells jokes on demand: the user enters a topic and Claude writes a joke about it. `backend/` (Spring Boot, Spring AI, Java 21, Maven) and `frontend/` (React, TypeScript, Vite) are separate apps with no shared root build.
+Jokester is a web page that tells jokes on demand: the user enters a topic and Claude writes a joke about it. `backend/` (Spring Boot, Spring AI, Java 25, Maven) and `frontend/` (React, TypeScript, Vite) are separate apps with no shared root build.
 
 ## Commands
 

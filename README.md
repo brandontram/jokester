@@ -7,7 +7,7 @@ A web page that tells jokes on demand: enter a topic, click **Tell me a joke**, 
 
 ## Prerequisites
 
-- JDK 21 or newer
+- JDK 25 or newer
 - Node.js 22 or newer
 - An Anthropic API key
 
