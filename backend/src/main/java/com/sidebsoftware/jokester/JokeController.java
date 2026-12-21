@@ -5,6 +5,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -20,13 +22,18 @@ public class JokeController {
     record JokeResponse(String joke) {
     }
 
+    record RatingRequest(String rating) {
+    }
+
     record ErrorResponse(String error) {
     }
 
     private final JokeService jokeService;
+    private final JokeRatingService jokeRatingService;
 
-    public JokeController(JokeService jokeService) {
+    public JokeController(JokeService jokeService, JokeRatingService jokeRatingService) {
         this.jokeService = jokeService;
+        this.jokeRatingService = jokeRatingService;
     }
 
     @GetMapping("/api/joke")
@@ -38,9 +45,21 @@ public class JokeController {
         return new JokeResponse(jokeService.tellJoke(trimmedTopic));
     }
 
+    @PostMapping("/api/joke/rating")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void rate(@RequestBody RatingRequest request) {
+        jokeRatingService.rate(Rating.fromValue(request.rating()));
+    }
+
     @ExceptionHandler(InvalidTopicException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ErrorResponse handleInvalidTopic(InvalidTopicException e) {
+        return new ErrorResponse(e.getMessage());
+    }
+
+    @ExceptionHandler(InvalidRatingException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorResponse handleInvalidRating(InvalidRatingException e) {
         return new ErrorResponse(e.getMessage());
     }
 

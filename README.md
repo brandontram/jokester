@@ -1,8 +1,8 @@
 # Jokester
 
-A web page that tells jokes on demand: enter a topic, click **Tell me a joke**, and Claude writes a fresh joke about it.
+A web page that tells jokes on demand: enter a topic, click **Tell me a joke**, and Claude writes a fresh joke about it. Rate each joke with a thumbs up or thumbs down.
 
-- `backend/`: Spring Boot 4.2 + Spring AI 2.1. Exposes `GET /api/joke?topic=...`.
+- `backend/`: Spring Boot 4.2 + Spring AI 2.1. Exposes `GET /api/joke?topic=...` and `POST /api/joke/rating`.
 - `frontend/`: React + TypeScript (Vite). Proxies `/api` to the backend in development.
 
 ## Prerequisites
@@ -40,6 +40,8 @@ If `ANTHROPIC_API_KEY` is missing or wrong, the backend still starts, but every 
 | `GET /api/joke?topic=cats` | `200 {"joke": "..."}` |
 | topic missing, blank, or over 100 characters | `400 {"error": "Please provide a topic of 1 to 100 characters."}` |
 | model failure or empty reply | `502 {"error": "Couldn't come up with a joke right now. Please try again."}` |
+| `POST /api/joke/rating` with `{"rating": "up"}` or `{"rating": "down"}` | `204`, no body |
+| rating missing or any other value | `400 {"error": "Please provide a rating of up or down."}` |
 
 Model settings (model, max tokens) live in `backend/src/main/resources/application.properties`.
 
@@ -57,6 +59,8 @@ docker run --rm --name jokester-lgtm \
 Then request a joke and open **Explore** in Grafana at http://localhost:3000. Traces are in Tempo under the service `jokester`; metrics are in Prometheus and arrive about once a minute. Dashboards and telemetry are kept in the `jokester-lgtm-data` volume, so they survive container restarts. To delete them, stop the container and run `docker volume rm jokester-lgtm-data`.
 
 Each joke gets a `generate joke` span with its outcome (`joke.outcome`) and topic length. The topic text is never recorded.
+
+Ratings are counted in the Prometheus metric `jokester_joke_ratings_total`, with the label `rating` set to `up` or `down`. They are totals only: they are not linked to a joke, the app does not use them to change later jokes, and they are lost if no collector is running.
 
 To send telemetry elsewhere, set `OTEL_EXPORTER_OTLP_ENDPOINT` (default `http://localhost:4318`). Jokes still work when no collector is running, but the backend logs export errors.
 

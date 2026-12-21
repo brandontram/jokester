@@ -30,16 +30,19 @@ Tests never call the real Anthropic API: the backend mocks `ChatClient`, the fro
 
 ## Architecture
 
-The only endpoint is `GET /api/joke?topic=...`. The Vite dev server proxies `/api` to port 8080, so there is no CORS config.
+There are two endpoints: `GET /api/joke?topic=...` and `POST /api/joke/rating`. The Vite dev server proxies `/api` to port 8080, so there is no CORS config.
 
 `App.tsx` → `api.ts` → `JokeController` (validates the topic, maps exceptions to HTTP statuses) → `JokeService` (calls the model, cleans and checks the reply, records telemetry).
 
+Ratings: `JokeRating.tsx` → `api.ts` → `JokeController` (parses the rating into the `Rating` enum) → `JokeRatingService` (increments a counter). `App.tsx` unmounts `JokeRating` while a new joke loads, which is what resets it.
+
 Points that span files:
 
-- **Errors:** `InvalidTopicException` becomes 400 and `JokeGenerationException` becomes 502, both with an `{"error": ...}` body. The frontend decides by status only and shows its own text, so changing a backend message does not change the UI.
+- **Errors:** `InvalidTopicException` and `InvalidRatingException` become 400 and `JokeGenerationException` becomes 502, all with an `{"error": ...}` body. The frontend decides by status only and shows its own text, so changing a backend message does not change the UI.
 - **Topic limit:** `MAX_TOPIC_LENGTH` is defined in both `JokeController.java` and `App.tsx`. Keep them in step.
 - **Unusable replies:** `JokeService` treats truncated and empty model replies as failures, not as jokes. Each failure path sets its own `joke.outcome` value on the observation; a new path needs one too.
 - **Topic privacy:** topics may be personal, so telemetry records only their length, never the text.
+- **Ratings are totals only:** they exist only as the `jokester.joke.ratings` metric, tagged `rating=up` or `rating=down`. Nothing stores them per joke or reads them back. Never use raw input as the tag value.
 - **Local only:** the API has no login and each joke costs money, so the backend binds to `127.0.0.1`.
 - **Missing API key:** the backend still starts without a valid `ANTHROPIC_API_KEY`, and every request returns 502. The cause is in the backend log.
 
