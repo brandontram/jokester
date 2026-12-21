@@ -50,10 +50,11 @@ The backend exports traces and metrics over OTLP. To view them locally, start Gr
 ```bash
 docker run --rm --name jokester-lgtm \
   -p 127.0.0.1:3000:3000 -p 127.0.0.1:4318:4318 \
+  -v jokester-lgtm-data:/data \
   grafana/otel-lgtm:0.44.0
 ```
 
-Then request a joke and open **Explore** in Grafana at http://localhost:3000. Traces are in Tempo under the service `jokester`; metrics are in Prometheus and arrive about once a minute. `--rm` discards the data when the container stops.
+Then request a joke and open **Explore** in Grafana at http://localhost:3000. Traces are in Tempo under the service `jokester`; metrics are in Prometheus and arrive about once a minute. Dashboards and telemetry are kept in the `jokester-lgtm-data` volume, so they survive container restarts. To delete them, stop the container and run `docker volume rm jokester-lgtm-data`.
 
 Each joke gets a `generate joke` span with its outcome (`joke.outcome`) and topic length. The topic text is never recorded.
 
