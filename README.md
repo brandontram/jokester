@@ -1,8 +1,8 @@
 # Jokester
 
-A web page with one button: click **Tell me a joke** and a fresh joke is written for you by Claude.
+A web page that tells jokes on demand: enter a topic, click **Tell me a joke**, and Claude writes a fresh joke about it.
 
-- `backend/`: Spring Boot 4.2 + Spring AI 2.1. Exposes `GET /api/joke`.
+- `backend/`: Spring Boot 4.2 + Spring AI 2.1. Exposes `GET /api/joke?topic=...`.
 - `frontend/`: React + TypeScript (Vite). Proxies `/api` to the backend in development.
 
 ## Prerequisites
@@ -37,7 +37,8 @@ If `ANTHROPIC_API_KEY` is missing or wrong, the backend still starts, but every 
 
 | Request | Response |
 |---|---|
-| `GET /api/joke` | `200 {"joke": "..."}` |
+| `GET /api/joke?topic=cats` | `200 {"joke": "..."}` |
+| topic missing, blank, or over 100 characters | `400 {"error": "Please provide a topic of 1 to 100 characters."}` |
 | model failure or empty reply | `502 {"error": "Couldn't come up with a joke right now. Please try again."}` |
 
 Model settings (model, max tokens) live in `backend/src/main/resources/application.properties`.
