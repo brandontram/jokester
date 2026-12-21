@@ -43,6 +43,22 @@ If `ANTHROPIC_API_KEY` is missing or wrong, the backend still starts, but every 
 
 Model settings (model, max tokens) live in `backend/src/main/resources/application.properties`.
 
+## Observability (optional)
+
+The backend exports traces and metrics over OTLP. To view them locally, start Grafana's all-in-one container in OrbStack or any other Docker engine:
+
+```bash
+docker run --rm --name jokester-lgtm \
+  -p 127.0.0.1:3000:3000 -p 127.0.0.1:4318:4318 \
+  grafana/otel-lgtm:0.44.0
+```
+
+Then request a joke and open **Explore** in Grafana at http://localhost:3000. Traces are in Tempo under the service `jokester`; metrics are in Prometheus and arrive about once a minute. `--rm` discards the data when the container stops.
+
+Each joke gets a `generate joke` span with its outcome (`joke.outcome`) and topic length. The topic text is never recorded.
+
+To send telemetry elsewhere, set `OTEL_EXPORTER_OTLP_ENDPOINT` (default `http://localhost:4318`). Jokes still work when no collector is running, but the backend logs export errors.
+
 ## Tests
 
 None of the tests call the real Anthropic API.

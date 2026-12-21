@@ -8,6 +8,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.micrometer.common.KeyValue;
+import io.micrometer.observation.tck.TestObservationRegistry;
+import io.micrometer.observation.tck.TestObservationRegistryAssert;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,6 +31,7 @@ class JokeServiceTest {
 
     private ChatClient.Builder builder;
     private ChatClient chatClient;
+    private TestObservationRegistry observations;
     private JokeService service;
 
     @BeforeEach
@@ -36,7 +40,8 @@ class JokeServiceTest {
         builder = mock(ChatClient.Builder.class);
         when(builder.defaultSystem(anyString())).thenReturn(builder);
         when(builder.build()).thenReturn(chatClient);
-        service = new JokeService(builder);
+        observations = TestObservationRegistry.create();
+        service = new JokeService(builder, observations);
     }
 
     private void modelReplies(String content) {
@@ -148,5 +153,63 @@ class JokeServiceTest {
     @Test
     void usesExactSystemPrompt() {
         verify(builder).defaultSystem(SYSTEM_PROMPT);
+    }
+
+    @Test
+    void recordsSuccessAndTopicLength() {
+        modelReplies("A joke.");
+        service.tellJoke(TOPIC);
+        TestObservationRegistryAssert.assertThat(observations)
+                .hasSingleObservationThat()
+                .hasNameEqualTo("jokester.joke.generate")
+                .hasContextualNameEqualTo("generate joke")
+                .hasLowCardinalityKeyValue("joke.outcome", "success")
+                .hasHighCardinalityKeyValue("joke.topic.length", "4")
+                .hasBeenStopped()
+                .doesNotHaveError();
+    }
+
+    @Test
+    void recordsModelError() {
+        when(chatClient.prompt().user(TOPIC_PROMPT).call().chatResponse()).thenThrow(new RuntimeException("API down"));
+        assertFailureRecorded("model_error");
+    }
+
+    @Test
+    void recordsMissingResult() {
+        when(chatClient.prompt().user(TOPIC_PROMPT).call().chatResponse()).thenReturn(null);
+        assertFailureRecorded("no_result");
+    }
+
+    @Test
+    void recordsTruncatedReply() {
+        modelReplies("Why did the chicken cross the", "max_tokens", FinishReasonCategory.TRUNCATED);
+        assertFailureRecorded("truncated");
+    }
+
+    @Test
+    void recordsEmptyJoke() {
+        modelReplies("   ");
+        assertFailureRecorded("empty");
+    }
+
+    @Test
+    void neverRecordsTheTopicText() {
+        modelReplies("A joke.");
+        service.tellJoke(TOPIC);
+        TestObservationRegistryAssert.assertThat(observations)
+                .hasSingleObservationThat()
+                .satisfies(context -> assertThat(context.getAllKeyValues())
+                        .extracting(KeyValue::getValue)
+                        .noneMatch(value -> value.contains(TOPIC)));
+    }
+
+    private void assertFailureRecorded(String outcome) {
+        JokeGenerationException ex = assertThrows(JokeGenerationException.class, () -> service.tellJoke(TOPIC));
+        TestObservationRegistryAssert.assertThat(observations)
+                .hasSingleObservationThat()
+                .hasLowCardinalityKeyValue("joke.outcome", outcome)
+                .hasBeenStopped()
+                .hasError(ex);
     }
 }
