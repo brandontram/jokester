@@ -1,7 +1,7 @@
 # Jokester: Joke on Demand (Design)
 
 ## Intent
-A web page with one button. Each click asks the backend for a joke; the backend has an LLM write a fresh one via Spring AI and returns it; the page shows it.
+A web page with a topic field and one button. Each click asks the backend for a joke about the topic; the backend has an LLM write a fresh one via Spring AI and returns it; the page shows it.
 
 ## Goals / non-goals
 - Goal: a new joke on every click, shown in the browser.
@@ -21,9 +21,9 @@ A web page with one button. Each click asks the backend for a joke; the backend 
 - Model: Claude Haiku 5.5 (`claude-haiku-5-5`): fast and cheap, fine for jokes.
 - API key from the `ANTHROPIC_API_KEY` env var; never committed. Missing or invalid key → the app still starts; each request returns the 502 error and logs the cause.
 - Frontend: React + TypeScript, Vite.
-- API: `GET /api/joke` → `200 {"joke": "..."}`. On model failure → `502 {"error": "..."}`.
-- Prompt: a short, clean, family-friendly joke, returned as plain text only. Temperature raised (~1.0) so repeated clicks vary. (Dropped at build time: the current Anthropic API ignores temperature, so variety relies on the model's default sampling.) Live check showed repeated jokes, so each request now picks a random topic from a fixed list of 30 and asks `Tell me a joke about <topic>.`; the topic isn't shown in the UI.
-- UI: button "Tell me a joke"; disabled with a "Thinking…" label while loading; joke shown below; friendly error message if the call fails.
+- API: `GET /api/joke?topic=<topic>` → `200 {"joke": "..."}`. Topic missing, blank, or over 100 characters → `400 {"error": "..."}`. On model failure → `502 {"error": "..."}`.
+- Prompt: a short, clean, family-friendly joke, returned as plain text only. Temperature raised (~1.0) so repeated clicks vary. (Dropped at build time: the current Anthropic API ignores temperature, so variety relies on the model's default sampling.) Live check showed repeated jokes, so each request asks `Tell me a joke about <topic>.` The topic was first picked at random from a fixed list; the caller now supplies it.
+- UI: a "Topic" text field (at most 100 characters) and a button "Tell me a joke". The button is disabled while the topic is blank, and disabled with a "Thinking…" label while loading. Joke shown below. Friendly error message if the call fails; a `400` shows "Please enter a topic of 1 to 100 characters." instead.
 - Tests: a backend controller test with the AI client mocked; a frontend component test for loading/success/error states.
 
 ## Left to the builder
