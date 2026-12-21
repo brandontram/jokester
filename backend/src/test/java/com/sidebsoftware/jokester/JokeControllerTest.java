@@ -1,14 +1,18 @@
 package com.sidebsoftware.jokester;
 
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -21,6 +25,9 @@ class JokeControllerTest {
 
     @MockitoBean
     private JokeService jokeService;
+
+    @MockitoBean
+    private JokeRatingService jokeRatingService;
 
     @Test
     void returnsJoke() throws Exception {
@@ -72,6 +79,36 @@ class JokeControllerTest {
     @Test
     void tooLongTopicIs400() throws Exception {
         assertInvalidTopic(get("/api/joke").param("topic", "a".repeat(101)));
+    }
+
+    @Test
+    void recordsRating() throws Exception {
+        mockMvc.perform(rating("{\"rating\": \"up\"}"))
+                .andExpect(status().isNoContent());
+
+        verify(jokeRatingService).rate("up");
+    }
+
+    @Test
+    void unknownRatingIs400() throws Exception {
+        doThrow(new InvalidRatingException("Bad rating.")).when(jokeRatingService).rate("sideways");
+
+        mockMvc.perform(rating("{\"rating\": \"sideways\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Bad rating."));
+    }
+
+    @Test
+    void missingRatingIs400() throws Exception {
+        doThrow(new InvalidRatingException("Bad rating.")).when(jokeRatingService).rate(null);
+
+        mockMvc.perform(rating("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Bad rating."));
+    }
+
+    private static MockHttpServletRequestBuilder rating(String json) {
+        return post("/api/joke/rating").contentType(MediaType.APPLICATION_JSON).content(json);
     }
 
     private void assertInvalidTopic(MockHttpServletRequestBuilder request) throws Exception {

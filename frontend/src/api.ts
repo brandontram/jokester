@@ -20,3 +20,17 @@ export async function fetchJoke(topic: string): Promise<string> {
   }
   return joke
 }
+
+export type Rating = 'up' | 'down'
+
+/** Records whether the user liked a joke. Throws an Error if the backend did not accept it. */
+export async function rateJoke(rating: Rating): Promise<void> {
+  const response = await fetch('/api/joke/rating', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ rating }),
+  })
+  if (!response.ok) {
+    throw new Error(`Rating request failed with status ${response.status}`)
+  }
+}

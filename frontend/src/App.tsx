@@ -1,5 +1,6 @@
 import { useState, type SubmitEvent } from 'react'
 import { fetchJoke, InvalidTopicError } from './api'
+import JokeRating from './JokeRating'
 import './App.css'
 
 const ERROR_TEXT = "Couldn't come up with a joke right now. Please try again."
@@ -43,7 +44,12 @@ function App() {
           {loading ? 'Thinking…' : 'Tell me a joke'}
         </button>
       </form>
-      {joke && <blockquote className="joke">{joke}</blockquote>}
+      {joke && (
+        <>
+          <blockquote className="joke">{joke}</blockquote>
+          <JokeRating />
+        </>
+      )}
       {error && (
         <p className="error" role="alert">
           {error}
