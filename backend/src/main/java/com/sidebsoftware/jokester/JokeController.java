@@ -31,7 +31,6 @@ public class JokeController {
 
     @GetMapping("/api/joke")
     public JokeResponse joke(@RequestParam(defaultValue = "") String topic) {
-        System.out.println("Received request for joke with topic: " + topic);
         String trimmedTopic = topic.strip();
         if (trimmedTopic.isEmpty() || trimmedTopic.length() > MAX_TOPIC_LENGTH) {
             throw new InvalidTopicException(INVALID_TOPIC_MESSAGE);
